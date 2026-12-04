@@ -135,6 +135,8 @@ hist(3*Xpit,freq=F)
 ##AR exercises 3.x
 
 #ex3.1
+par(mfrow=c(1,1))
+
 fTilde<-function(x){
   exp(-(x^2)/2)/(1+(x^2))
 }
@@ -146,6 +148,10 @@ curve(fTildeOverG,-100,100,add=T,col="red")
 
 mTilde<-optimize(fTildeOverG,interval =c(-10,10),maximum=T)$objective
 
+rg<-function(x){
+  rt(x,df=5)
+}
+
 AR<-function(nsim,fOverG,rg,m){
   x<-rep(0,nsim)
   tries<-0
@@ -154,8 +160,9 @@ AR<-function(nsim,fOverG,rg,m){
     while(!done){
       tries<-tries+1
       y<-rg(1)
-      u<-runif(0,m)
-      if(u<=fOverG(y)) done<-TRUE
+      u<-m*runif(1)
+      if(u<=fOverG(y)){
+        done<-TRUE}
     }
     x[i]<-y
   }
@@ -163,6 +170,167 @@ AR<-function(nsim,fOverG,rg,m){
 }
 
 Nsim=10^4
-x=AR(Nsim,fTildeOverG,dt(1,df=5),mTilde) #CHE VALORI METTO PER I DEGREE OF FREEDOM DI rg???
-tries=x%tries
+x=AR(Nsim,fTildeOverG,rg,mTilde) 
+tries=x$tries
+hist(x$samples,freq=F,breaks=30)
+
+empAccRate=Nsim/tries
+K_ar=empAccRate*mTilde #normailizing constant for fTilde
+integralRes=integrate(fTilde,lower=-Inf,upper=Inf)
+K_int=integralRes$value
+
+curve(fTilde(x)/K,add=T,col="blue")
+acf(x$samples)
+
+#ex3.2
+library(extraDistr)#install.packages("extraDistr")
+
+Nsim<-10^4
+
+fTilde<-function(x){
+  exp(-abs(x))/sqrt(1+(x^2))
+}
+fTildeOverG<-function(x){
+  fTilde(x)/dlaplace(x,mu=0,sigma=2)
+}
+rg<-function(x){
+  rlaplace(x,mu=0,sigma=2)
+}
+
+curve(fTilde, col="blue",from=-100,to=100)
+curve(fTildeOverG,col="red",from=-100,to=100,add=T)
+
+mTilde=optimize(fTildeOverG,maximum = T,interval=c(-20,20))$objective
+
+AR<-function(n,fOverG,rg,m){
+  x<-rep(0,n)
+  tries<-0
+  for(i in 1:n){
+    done<-FALSE
+    while(!done){
+      tries<-tries+1
+      u<-m*runif(1)
+      y<-rg(1)
+      if(u<=fOverG(y)) done<-TRUE
+    }
+    x[i]<-y
+  }
+  return (list(samples=x,tries=tries))
+}
+
+x<-AR(Nsim,fTildeOverG,rg,mTilde)
+empAccRate<-Nsim/x$tries
+K<-empAccRate*mTilde
+
+hist(x$samples,freq=F,breaks=30)
+curve(fTilde(x)/K,col="blue",add=T)
+acf(x$samples)
+
+#ex3.3
+fTilde <- function(x){
+  (x^(2.5)) * ((1-x)^(3.5))
+}
+
+fTildeOverG <- function(x){
+  fTilde(x) / dunif(x, min = 0, max = 1)
+}
+
+curve(fTildeOverG, from = 0, to = 1)
+
+mTilde <- optimize(fTildeOverG, interval = c(0, 1), maximum = TRUE)$objective
+
+AR<-function(n,fOverG,rg,m){
+  x<-rep(1,n)
+  tries<-0
+  for(i in 1:n){
+    done<-F
+    while(!done){
+      tries<-tries+1
+      u<-m*runif(1)
+      y<-rg(1)
+      if(u<=fOverG(y)) done<-T
+    }
+    x[i]<-y
+  }
+  return(list(samples=x,tries=tries))
+}
+
+x<-AR(Nsim,fTildeOverG,runif,mTilde)
+empAccRate<-Nsim/x$tries
+K<-mTilde*empAccRate
+
+hist(x$samples,freq=F,breaks=30)
+curve(fTilde(x)/K,add=T,col="blue")
+
+acf(x$samples)
+
+#ex3.4
+fTilde<-function(x){
+  exp(-2*x)/(1+x^2)
+}
+fTildeOverG<-function(x){
+  fTilde(x)/dexp(x)
+}
+curve(fTildeOverG,from=0, to=100)
+mTilde<-optimize(fTildeOverG,interval=c(0,5),maximum = T)$objective
+
+AR<-function(n,fOverG,rg,m){
+  x<-rep(1:n)
+  tries<-0
+  for(i in 1:n){
+    done<-F
+    while(!done){
+      tries<-tries+1
+      u<-m*runif(1)
+      y<-rg(1)
+      if(u<=fOverG(y)) done<-T
+    }
+    x[i]<-y
+  }
+  return(list(samples=x,tries=tries))
+}
+
+x<-AR(Nsim,fTildeOverG,rexp,mTilde)
+empAccRate<-Nsim/x$tries
+K<-empAccRate*mTilde
+
 hist(x$samples,freq=F)
+curve(fTilde(x)/K,from=0,to=5,add=T,col="blue")
+acf(x$samples)
+
+#ex3.5
+fTilde<-function(x){
+  (1+x^2)*exp(-(x^2)/2)
+}
+fTildeOverG<-function(x){
+  fTilde(x)/dnorm(x,mean=0,sd=sqrt(2))
+}
+curve(fTildeOverG,from=-100,to=100)
+mTilde<-optimize(fTildeOverG,interval=c(0,10),maximum=T)$objective
+
+AR<-function(n,fOverG,rg,m){
+  x<-rep(1:n)
+  tries<-0
+  for(i in 1:n){
+    done<-F
+    while(!done){
+      tries<-tries+1
+      u<-m*runif(1)
+      y<-rg(1)
+      if(u<=fOverG(y)) done<-T
+    }
+    x[i]<-y
+  }
+  return(list(samples=x,tries=tries))
+}
+
+rg<-function(x){
+  rnorm(x,mean=0,sd=sqrt(2))
+}
+
+x<-AR(Nsim,fTildeOverG,rg,mTilde)
+empAccRate<-Nsim/x$tries
+K<-mTilde*empAccRate
+
+hist(x$samples,freq=F)
+curve(fTilde(x)/K,col="blue",add=T)
