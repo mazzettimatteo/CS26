@@ -143,8 +143,10 @@ fTilde<-function(x){
 fTildeOverG<-function(x){
   fTilde(x)/dt(x, df=5)
 }
-curve(fTilde,-100,100,col="blue")
-curve(fTildeOverG,-100,100,add=T,col="red")
+
+#we plot them to see wheter m exists
+curve(fTilde,-100,100,col="blue") #it should be bounded by m*g
+curve(fTildeOverG,-100,100,add=T,col="red") #it should be bounded by y=m
 
 mTilde<-optimize(fTildeOverG,interval =c(-10,10),maximum=T)$objective
 
@@ -226,6 +228,62 @@ hist(x$samples,freq=F,breaks=30)
 curve(fTilde(x)/K,col="blue",add=T)
 acf(x$samples)
 
+#ex3.2'
+
+AR<-function(n,fOverG,rg,m){
+  x<-rep(1:n)
+  tries<-0
+  for(i in 1:n){
+    done<-F
+    while(!done){
+      tries<-tries+1
+      u<-m*runif(1)
+      y<-rg(1)
+      if(u<=fOverG(y)) done<-T
+    }
+    x[i]<-y
+  }
+  return(list(samples=x,tries=tries))
+}
+
+g<-function(x){
+  exp(-abs(x)/2)/4
+}
+gOverUnif<-function(x){
+  g(x)/dunif(x,min=-50,max=50)
+}
+
+curve(gOverUnif,from=-50,to=50)  #the supports are not compatible withe the g one, but let's try this anyway
+
+m<-optimize(gOverUnif,interval=c(0,3),maximum=T)$objective
+
+rUnif<-function(n){
+  runif(n,min=-50,max=50)
+}
+
+gSample<-function(n){
+  AR(n,gOverUnif,rUnif,m)$samples
+}
+
+fTilde<-function(x){
+  exp(-abs(x))/sqrt(1+(x^2))
+}
+fTildeOverG<-function(x){
+  fTilde(x)/g(x)
+}
+curve(fTildeOverG,from=-100,to=100)
+
+mTilde<-optimize(fTildeOverG,interval=c(-10,10),maximum=T)$objective
+
+x<-AR(Nsim,fTildeOverG,gSample,mTilde)
+empAccRate<-Nsim/x$tries
+K=mTilde*empAccRate
+
+hist(x$samples,freq=F)
+curve(fTilde(x)/K,col="blue",add=T,from=-10, to=10)
+acf(x$samples)
+
+
 #ex3.3
 fTilde <- function(x){
   (x^(2.5)) * ((1-x)^(3.5))
@@ -275,7 +333,7 @@ curve(fTildeOverG,from=0, to=100)
 mTilde<-optimize(fTildeOverG,interval=c(0,5),maximum = T)$objective
 
 AR<-function(n,fOverG,rg,m){
-  x<-rep(1:n)
+  x<-rep(0:n)
   tries<-0
   for(i in 1:n){
     done<-F
@@ -334,3 +392,145 @@ K<-mTilde*empAccRate
 
 hist(x$samples,freq=F)
 curve(fTilde(x)/K,col="blue",add=T)
+
+
+
+#????????????????????????????????????????????????????????????                4.x impotance sampling
+
+
+
+
+#Inverse Transform for Discrete Distributions exercises 5.x
+
+#ex5.1
+Sx<-seq(0,100)
+r<-7
+p<-0.35
+
+PxEqualX<-function(x,r,p){ #mass function P(X=x)
+  (gamma(x+r)/(gamma(r)*factorial(x)))*(p^r)*((1-p)^x)
+}
+probs<-PxEqualX(Sx,r,p)
+
+rnegbin<-function(n,probs,supp){
+  samples<-rep(NA,n)
+  cumulative<-cumsum(probs)
+  for(i in 1:n){
+    u<-runif(1)
+    j<-1
+    while(u>cumulative[j]) j<-j+1
+    samples[i]<-supp[j]
+  }
+  return(samples) 
+}
+
+Nsim<-10^4
+samples<-rnegbin(Nsim,probs,Sx)
+par(mfrow=c(1,2))
+hist(samples,freq=F)
+hist(rnbinom(Nsim,r,p),freq=F)
+
+#ex5.2
+
+massFunc<-function(x,lambda){
+  (lambda^x)*exp(-lambda)/factorial(x)
+}
+SuppX=seq(0,100)
+l=12
+
+probs<-massFunc(SuppX,l)
+
+sampler<-function(n,probs,supp){
+  samples<-rep(NA,n)
+  cumulative<-cumsum(probs)
+  for(i in 1:n){
+    u<-runif(1)
+    j<-1
+    while(u>cumulative[j]) j<-j+1
+    samples[i]<-supp[j]
+  }
+  return(samples)
+}
+
+Nsim<-10^4
+X<-sampler(Nsim,probs,SuppX)
+par(mfrow=c(1,2))
+hist(X,freq=F)
+hist(rpois(Nsim,l))
+
+#ex5.3
+massFunc<-function(x,m,p){
+  choose(m,x)*(p^x)*((1-p)^(m-x))
+}
+m=20
+p=0.4
+SuppX<-seq(0,m)
+
+sampler<-function(n,probs,supp){
+  cumulative<-cumsum(probs)
+  samples<-rep(NA,n)
+  for(i in 1:n){
+    j<-1
+    u<-runif(1)
+    while(u>cumulative[j]) j<-j+1
+    samples[i]<-supp[j]
+  }
+  return(samples)
+}
+Nsim<-10^4
+probs<-massFunc(SuppX,m,p)
+X<-sampler(Nsim,probs,SuppX)
+par(mfrow=c(1,2))
+hist(X,freq=F)
+hist(rbinom(Nsim,m,p),freq=F)
+
+#ex5.4
+massFunc<-function(x,p){
+  p*((1-p)^x)
+}
+SuppX=seq(0,100)
+p=0.15
+probs<-massFunc(SuppX,p)
+
+sampler<-function(n,probs,supp){
+  cumulative<-cumsum(probs)
+  samples<-rep(NA,n)
+  for(i in 1:n){
+    j<-1
+    u<-runif(1)
+    while(u>cumulative[j]) j<-j+1
+    samples[i]<-supp[j]
+  }
+  return(samples)
+}
+Nsim<-10^4
+X<-sampler(Nsim,probs,SuppX)
+par(mfrow=c(1,2))
+hist(X,freq=F)
+hist(rgeom(Nsim,p),freq=F)
+
+#ex5.5
+massFunction<-function(x,m,n,k){
+  (choose(m,x)*choose(n,k-x))/choose(m+n,k)
+}
+m=15
+n=25
+k=10
+SuppX=seq(max(0,k-n),min(k,m))
+sampler<-function(n,probs,supp){
+  cumulative<-cumsum(probs)
+  samples<-rep(NA,n)
+  for(i in 1:n){
+    u<-runif(1)
+    j<-1
+    while(u>cumulative[j]) j<-j+1
+    samples[i]<-supp[j]
+  }
+  return(samples)
+}
+Nsim<-10^4
+probs<-massFunction(SuppX,m,n,k)
+X<-sampler(Nsim,probs,SuppX)
+par(mfrow=c(1,2))
+hist(X,freq=F)
+hist(rhyper(Nsim,m,n,k),freq=F)
