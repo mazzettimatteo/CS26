@@ -24,3 +24,29 @@ par(mfrow=c(1,2))
 hist(Y,freq=F)
 hist(X-3,freq=F)
 
+
+#Es3
+h<-function(x){
+  exp(-(x^2)+5)
+}
+curve(h,from=-15, to=15)
+
+h.f<-function(x) h(x)*dcauchy(x)
+curve(h.f,from=-15,to=15)
+integrate(h.f,-Inf,Inf)
+
+ImportanceSampling<-function(n){
+  x<-rnorm(n,mean=0,sd=sqrt(15))
+  weight<-dcauchy(x)/dnorm(x,mean=0,sd=sqrt(15))
+  h.weight<-h(x)*weight
+  return(h.weight)
+}
+
+values<-ImportanceSampling(10^4)
+estimates<-cumsum(values)/(1:10^4)
+mean(values)
+error<-sqrt(cumsum((values -estimates)^2))/(1:10^4)
+
+plot(estimates,type='l')
+lines(estimates+2*error,col='blue')
+lines(estimates-2*error,col='blue')

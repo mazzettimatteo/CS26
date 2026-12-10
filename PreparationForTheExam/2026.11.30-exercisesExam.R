@@ -72,10 +72,27 @@ hist(samples,freq=F)
 hist(rnbinom(Nsim,10,0.5), freq=F)
 
 
+#3
+h<-function(x) exp(-(x^2)+5)
+curve(h,from=-15,to=15)
+h.f<-function(x) h(x)*dcauchy(x)
+curve(h.f,from=-15,to=15)
+truth<-integrate(h.f,lower=-Inf,upper=Inf) #result with numerical integration
 
+importanceSampling<-function(n){
+  x<-rnorm(n,mean=0,sd=sqrt(15)) #generating x_i based on distribution g
+  weight<-dcauchy(x)/dnorm(x,mean=0,sd=sqrt(15)) #weight is the ratio between f and g
+  h.weight=h(x)*weight #h*f/g
+  return(h.weight)
+}
 
+Nsim<-10^4
+vals<-importanceSampling(Nsim) #summatory values before dividing them by n
+estimates<-(cumsum(vals))/(1:Nsim)
+mean(vals) #same as the last val of estimates, is our result
+error<-sqrt(cumsum((vals-estimates)^2))/(1:Nsim) 
 
-
-
-
+plot(estimates,type='l')
+lines(estimates+2*error,col="blue") #the 2 comes from the CLT, is more or less the quantile 0.975, so the confidence bar is about 95%
+lines(estimates-2*error,col="blue")
 
