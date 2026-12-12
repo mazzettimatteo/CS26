@@ -493,6 +493,19 @@ plot(estimates,type="l")
 lines(estimates+2*error,col=4)
 lines(estimates-2*error,col=4)
 
+#let's solve it also with regular Monte Carlo Integration
+MC<-function(n){
+  x_i<-rbeta(n,3,4)
+  return(h(x_i))
+}
+values<-MC(Nsim)
+estimatesMC<-cumsum(values)/(1:Nsim)
+estimatesMC[Nsim]
+errorMC<-sqrt(cumsum((values-estimatesMC)^2))/(1:Nsim)
+plot(estimatesMC,type='l')
+lines(estimatesMC+2*errorMC,col=4)
+lines(estimatesMC-2*errorMC,col=4)
+
 
 #ex4.5
 h<-function(x) cos(3*x)^2
