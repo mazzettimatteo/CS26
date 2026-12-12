@@ -322,6 +322,7 @@ curve(fTilde(x)/K,add=T,col="blue")
 
 acf(x$samples)
 
+
 #ex3.4
 fTilde<-function(x){
   exp(-2*x)/(1+x^2)
@@ -355,6 +356,7 @@ K<-empAccRate*mTilde
 hist(x$samples,freq=F)
 curve(fTilde(x)/K,from=0,to=5,add=T,col="blue")
 acf(x$samples)
+
 
 #ex3.5
 fTilde<-function(x){
@@ -395,9 +397,125 @@ curve(fTilde(x)/K,col="blue",add=T)
 
 
 
-#????????????????????????????????????????????????????????????                4.x impotance sampling
+#Importance Sampling exercises 4.x
+
+#ex4.1
+h<-function(x) exp(-2*(x^2)+3)
+h.f<-function(x) h(x)*dcauchy(x)
+curve(h,from=-10,to=10)
+curve(h.f,from=-10,to=10)
+numEstimate<-integrate(h.f,lower=-Inf,upper=Inf)
+
+IS<-function(n){
+  x_i<-rnorm(n,sd=sqrt(4))
+  weight<-dcauchy(x_i)/dnorm(x_i,sd=sqrt(4))
+  h.weight<-weight*h(x_i)
+  return(h.weight)
+}
+
+Nsim<-10^4
+values<-IS(Nsim)
+ISestimate<-cumsum(values)/(1:Nsim)
+result=ISestimate[Nsim]
+
+error<-sqrt(cumsum((values-ISestimate)^2))/(1:Nsim)
+plot(ISestimate,type='l')
+lines(ISestimate+2*error, col="blue")
+lines(ISestimate-2*error, col="blue")
 
 
+#ex4.2
+h<-function(x) 1+x^2
+h.f<-function(x) h(x)*dnorm(x)
+curve(h,from=-5,to=5)
+curve(h.f,from=-5,to=5)
+estimateNum<-integrate(h.f,lower=-Inf,upper=Inf)
+
+IS<-function(n){
+  x_i<-rt(n,df=5)
+  weight<-dnorm(x_i)/dt(x_i,df=5)
+  return(weight*h(x_i))
+}
+
+Nsim<-10^4
+vals<-IS(Nsim)
+estimates<-cumsum(vals)/(1:Nsim)
+estimateIS<-estimates[Nsim]
+
+error<-sqrt(cumsum((vals-estimates)^2))/(1:Nsim)
+plot(estimates,type="l")
+lines(estimates+2*error,col="blue")
+lines(estimates-2*error,col="blue")
+
+
+#ex4.3
+h<-function(x) log(1+(x^2))
+h.f<-function(x) h(x)*dexp(x,rate=2)
+curve(h,from=0,to=100)
+curve(h.f,from=0,to=100,add=T,col=4)
+estimateNum<-integrate(h.f,lower=0,upper=Inf)
+
+IS<-function(n){
+  x_i<-rexp(n,rate=0.5)
+  weight<-dexp(x_i,2)/dexp(x_i,0.5)
+  return(weight*h(x_i))
+}
+
+Nsim<-10^4
+vals<-IS(Nsim)
+estimates<-cumsum(vals)/(1:Nsim)
+estimateIS<-estimates[Nsim]
+error<-sqrt(cumsum((estimates-vals)^2))/(1:Nsim)
+plot(estimates,type="l")
+lines(estimates+2*error,col="blue")
+lines(estimates-2*error,col="blue")
+
+
+#ex4.4
+h<-function(x) exp(x^2)
+h.f<-function(x) h(x)*dbeta(x,3,4)
+curve(h,form=0,to=1)
+curve(h.f,form=0,to=1)
+integrate(h.f,lower=0,upper=1)
+
+IS<-function(n){
+  x_i<-runif(n)
+  weight<-dbeta(x_i,3,4)/dunif(x_i)
+  return(h(x_i)*weight)
+}
+
+Nsim<-10^4
+vals<-IS(Nsim)
+estimates<-cumsum(vals)/(1:Nsim)
+estimates[Nsim]
+error<-sqrt(cumsum((vals-estimates)^2))/(1:Nsim)
+plot(estimates,type="l")
+lines(estimates+2*error,col=4)
+lines(estimates-2*error,col=4)
+
+
+#ex4.5
+h<-function(x) cos(3*x)^2
+h.f<-function(x) h(x)*dcauchy(x)
+curve(h,from=-50,to=50)
+curve(h.f,from=-50,to=50)
+integrate(h.f,lower=-Inf,upper=Inf,subdivisions=10000) #we set a finite num. of subdiv. because h.f oscillates too much
+2*integrate(h.f,lower=0,upper=Inf,subdivisions=10000)$value #symmetry, should be almost equal to the previous line
+
+IS<-function(n){
+  x_i<-rt(n,df=2)
+  weight<-dcauchy(x_i)/dt(x_i,df=2)
+  return(h(x_i)*weight)
+}
+Nsim<-10^4
+vals<-IS(Nsim)
+estimates<-cumsum(vals)/(1:Nsim)
+estimates[Nsim]
+
+error<-sqrt(cumsum((estimates-vals)^2))/(1:Nsim)
+plot(estimates,type="l")
+lines(estimates+2*error,col=4)
+lines(estimates-2*error,col=4)
 
 
 #Inverse Transform for Discrete Distributions exercises 5.x
